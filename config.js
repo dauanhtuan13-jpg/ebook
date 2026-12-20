@@ -23,7 +23,7 @@ window.EBOOK_CONFIG = {
     messagingSenderId: "770764085896",
     appId: "1:770764085896:web:841b65e7119eac1d8c5d3d",
     measurementId: "G-PXS6QMVM7X"
-    };
+    },
 
     // 3) EMAILJS (https://www.emailjs.com): gửi email phản hồi về hộp thư của bạn
     //    và email xác nhận đơn hàng cho khách. Để trống nếu chưa dùng.
