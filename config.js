@@ -15,7 +15,7 @@ window.EBOOK_CONFIG = {
     // 2) FIREBASE: Project settings > Your apps > Web app > "firebaseConfig".
     //    Để TRỐNG apiKey => web chạy ở chế độ DEMO (dữ liệu chỉ nằm trong trình duyệt).
    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-   firebaseConfig = {
+   firebaseConfig : {
     apiKey: "AIzaSyDLBYwRBs33U4ZHNqLG776V7GcIp9VsunM",
     authDomain: "ebook-f7235.firebaseapp.com",
     projectId: "ebook-f7235",
