@@ -14,15 +14,13 @@ window.EBOOK_CONFIG = {
 
     // 2) FIREBASE: Project settings > Your apps > Web app > "firebaseConfig".
     //    Để TRỐNG apiKey => web chạy ở chế độ DEMO (dữ liệu chỉ nằm trong trình duyệt).
-   // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-   firebaseConfig : {
-    apiKey: "AIzaSyDLBYwRBs33U4ZHNqLG776V7GcIp9VsunM",
-    authDomain: "ebook-f7235.firebaseapp.com",
-    projectId: "ebook-f7235",
-    storageBucket: "ebook-f7235.firebasestorage.app",
-    messagingSenderId: "770764085896",
-    appId: "1:770764085896:web:841b65e7119eac1d8c5d3d",
-    measurementId: "G-PXS6QMVM7X"
+    firebase: {
+        apiKey: 'AIzaSyDLBYwRBs33U4ZHNqLG776V7GcIp9VsunM',
+        authDomain: 'ebook-f7235.firebaseapp.com',
+        projectId: 'ebook-f7235',
+        storageBucket: 'ebook-f7235.firebasestorage.app',
+        messagingSenderId: '770764085896',
+        appId: '1:770764085896:web:841b65e7119eac1d8c5d3d'
     },
 
     // 3) EMAILJS (https://www.emailjs.com): gửi email phản hồi về hộp thư của bạn
