@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="vi" class="page">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thư Viện Sách Điện Tử - E-Book</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+    <!-- CSS riêng -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Cấu hình: Firebase + EmailJS + Ngân hàng + Mã giảm giá (nạp trước script.js, không dùng defer) -->
+    <script src="config.js"></script>
+    <!-- EmailJS: gửi email phản hồi / xác nhận đơn hàng từ trình duyệt -->
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4.4.1/dist/email.min.js"></script>
+</head>
+<body class="app">
+
+    <!-- Header / Navbar -->
+    <header class="site-header">
+        <div class="container">
+            <div class="header-bar">
+                <!-- Logo -->
+                <div class="brand" onclick="switchTab('home')">
+                    <div class="brand__logo">
+                        <i class="fa-solid fa-book-open icon-xl"></i>
+                    </div>
+                    <span class="brand__name">
+                        E-Book
+                    </span>
+                </div>
+
+                <!-- Navigation Bar -->
+                <nav class="main-nav">
+                    <button onclick="switchTab('home')" id="nav-home" class="nav-btn is-active">
+                        <i class="fa-solid fa-house nav-btn__icon"></i> Trang chủ
+                    </button>
+                    <button onclick="switchTab('library')" id="nav-library" class="nav-btn">
+                        <i class="fa-solid fa-layer-group nav-btn__icon"></i> Thư viện
+                    </button>
+                    <button onclick="switchTab('favorites')" id="nav-favorites" class="nav-btn">
+                        <i class="fa-solid fa-bookmark nav-btn__icon"></i> Sách yêu thích
+                    </button>
+                    <button onclick="switchTab('stats')" id="nav-stats" class="nav-btn">
+                        <i class="fa-solid fa-chart-line nav-btn__icon"></i> Tiến trình
+                    </button>
+                    <button onclick="switchTab('orders')" id="nav-orders" class="nav-btn">
+                        <i class="fa-solid fa-receipt nav-btn__icon"></i> Lịch sử giao dịch
+                    </button>
+                    <button onclick="switchTab('contact')" id="nav-contact" class="nav-btn">
+                        <i class="fa-solid fa-headset nav-btn__icon"></i> Liên hệ & Góp ý
+                    </button>
+                    <!-- Admin Tab (Visible only to Admin) -->
+                    <button id="adminTabBtn" onclick="switchTab('admin')" class="nav-btn nav-btn--admin hidden">
+                        <i class="fa-solid fa-user-shield nav-btn__icon"></i> Quản trị (Admin)
+                    </button>
+                </nav>
+
+                <!-- Search, Auth & Actions -->
+                <div class="row-spaced">
+                    <!-- Global Search -->
+                    <div class="header-search">
+                        <input type="text" id="searchInput" oninput="handleSearch()" placeholder="Tìm sách, tác giả..." class="header-search__input">
+                        <i class="fa-solid fa-magnifying-glass header-search__icon"></i>
+                    </div>
+
+                    <!-- Cart Button -->
+                    <button onclick="toggleCartModal()" class="cart-btn">
+                        <i class="fa-solid fa-cart-shopping icon-lg"></i>
+                        <span id="cartBadge" class="cart-badge hidden">0</span>
+                    </button>
+
+                    <!-- User Account / Login Button -->
+                    <div id="userAuthArea" class="user-auth">
+                        <!-- Content dynamically rendered via JS -->
+                    </div>
+
+                    <!-- Mobile menu button -->
+                    <button onclick="toggleMobileMenu()" class="nav-toggle">
+                        <i class="fa-solid fa-bars icon-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobileMenu" class="mobile-menu hidden">
+            <input type="text" id="mobileSearchInput" oninput="handleSearchMobile()" placeholder="Tìm tên sách, tác giả..." class="mobile-menu__search">
+            <button onclick="switchTab('home'); toggleMobileMenu()" class="mobile-menu__link">Trang chủ</button>
+            <button onclick="switchTab('library'); toggleMobileMenu()" class="mobile-menu__link">Thư viện</button>
+            <button onclick="switchTab('favorites'); toggleMobileMenu()" class="mobile-menu__link">Sách yêu thích</button>
+            <button onclick="switchTab('stats'); toggleMobileMenu()" class="mobile-menu__link">Tiến trình đọc</button>
+            <button onclick="switchTab('orders'); toggleMobileMenu()" class="mobile-menu__link">Lịch sử giao dịch</button>
+            <button onclick="switchTab('contact'); toggleMobileMenu()" class="mobile-menu__link">Liên hệ & Góp ý</button>
+            <button id="mobileAdminBtn" onclick="switchTab('admin'); toggleMobileMenu()" class="mobile-menu__admin hidden">Quản trị viên (Admin)</button>
+        </div>
+    </header>
+
+    <!-- Main Content Body -->
+    <main class="main-content">
+
+        <!-- SECTION 0: HOME VIEW (TRANG CHỦ) -->
+        <section id="tab-home" class="tab-content home-view">
+            <!-- Hero -->
+            <div class="home-hero">
+                <div class="home-hero__bubble-a"></div>
+                <div class="home-hero__bubble-b"></div>
+                <div class="home-hero__content">
+                    <span class="hero-badge">Chào mừng đến với E-Book</span>
+                    <h1 class="home-hero__title">Thư viện sách điện tử dành cho mọi người</h1>
+                    <p class="home-hero__text">Đọc sách ngay trên trình duyệt, đánh dấu trang, theo dõi tiến trình và mua sách yêu thích chỉ với vài bước đơn giản.</p>
+                    <div class="hero-actions">
+                        <button onclick="switchTab('library')" class="btn-hero">
+                            <i class="fa-solid fa-compass"></i> Vào thư viện
+                        </button>
+                        <button onclick="switchTab('contact')" class="btn-hero-outline">
+                            <i class="fa-solid fa-headset"></i> Liên hệ
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thống kê nhanh -->
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="stat-icon-indigo"><i class="fa-solid fa-book"></i></div>
+                    <div>
+                        <p class="caption">Đầu sách</p>
+                        <h3 id="homeStatBooks" class="value-lg">0</h3>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon-emerald"><i class="fa-solid fa-layer-group"></i></div>
+                    <div>
+                        <p class="caption">Thể loại</p>
+                        <h3 id="homeStatCategories" class="value-lg">0</h3>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon-amber"><i class="fa-solid fa-star"></i></div>
+                    <div>
+                        <p class="caption">Đánh giá trung bình</p>
+                        <h3 id="homeStatRating" class="value-lg">0</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ưu đãi / mã giảm giá -->
+            <div id="homeCouponSection" class="section-stack hidden">
+                <div class="section-head">
+                    <div>
+                        <h2 class="value-lg"><i class="fa-solid fa-ticket icon-accent-gap"></i> Ưu đãi dành cho bạn</h2>
+                        <p class="section-sub">Sao chép mã hoặc bấm “Dùng ngay” để áp dụng vào giỏ hàng.</p>
+                    </div>
+                </div>
+                <div id="homeCouponGrid" class="coupon-grid"></div>
+            </div>
+
+            <!-- Sách nổi bật -->
+            <div class="section-stack">
+                <div class="section-head">
+                    <div>
+                        <h2 class="value-lg">Sách nổi bật</h2>
+                        <p class="section-sub">Những cuốn được đánh giá cao nhất.</p>
+                    </div>
+                    <button onclick="switchTab('library')" class="link-accent">Xem tất cả <i class="fa-solid fa-arrow-right icon-xs"></i></button>
+                </div>
+                <div id="homeFeaturedGrid" class="book-grid"></div>
+            </div>
+
+            <!-- Thể loại -->
+            <div class="section-stack">
+                <div>
+                    <h2 class="value-lg">Khám phá theo thể loại</h2>
+                    <p class="section-sub">Chọn thể loại bạn yêu thích để bắt đầu.</p>
+                </div>
+                <div id="homeCategoryGrid" class="category-grid"></div>
+            </div>
+
+            <!-- Sách mới -->
+            <div class="section-stack">
+                <div>
+                    <h2 class="value-lg">Sách mới thêm</h2>
+                    <p class="section-sub">Những đầu sách vừa được cập nhật vào thư viện.</p>
+                </div>
+                <div id="homeNewGrid" class="book-grid"></div>
+            </div>
+
+            <!-- Cách hoạt động -->
+            <div class="section-stack">
+                <h2 class="value-lg">Bắt đầu thật dễ dàng</h2>
+                <div class="card-grid-3">
+                    <div class="info-card">
+                        <div class="step-number">1</div>
+                        <h3 class="step-title">Chọn sách</h3>
+                        <p class="card-text">Tìm theo tên, tác giả hoặc thể loại rồi xem chi tiết từng cuốn.</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="step-number">2</div>
+                        <h3 class="step-title">Đọc trực tuyến</h3>
+                        <p class="card-text">Chỉnh cỡ chữ, đổi nền đọc, đánh dấu trang và đọc tiếp bất cứ lúc nào.</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="step-number">3</div>
+                        <h3 class="step-title">Mua &amp; thanh toán</h3>
+                        <p class="card-text">Thêm vào giỏ, thanh toán bằng VietQR hoặc MoMo và theo dõi đơn hàng.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 1: LIBRARY VIEW -->
+        <section id="tab-library" class="tab-content library-view hidden">
+            <!-- Hero Banner -->
+            <div class="library-hero">
+                <div class="library-hero__content">
+                    <span class="hero-badge">Đọc sách trực tuyến</span>
+                    <h1 class="library-hero__title">Khám phá thế giới qua từng trang sách</h1>
+                    <p class="library-hero__text">Hàng ngàn đầu sách phong phú thuộc nhiều thể loại. Đọc trực tiếp trên trình duyệt với trải nghiệm mượt mà nhất.</p>
+                    <button onclick="setCategory('Tất cả')" class="btn-hero">
+                        <i class="fa-solid fa-compass"></i> Khám phá ngay
+                    </button>
+                </div>
+            </div>
+
+            <!-- Categories Filter -->
+            <div class="scrollbar-none category-filter" id="categoriesContainer">
+                <!-- Dynamically injected -->
+            </div>
+
+            <!-- Books Grid -->
+            <div id="booksGrid" class="book-grid">
+                <!-- Injected via JS -->
+            </div>
+        </section>
+
+        <!-- SECTION 2: FAVORITES VIEW -->
+        <section id="tab-favorites" class="tab-content tab-view hidden">
+            <div>
+                <h2 class="page-title">Tủ Sách Yêu Thích</h2>
+                <p class="section-sub">Danh sách các cuốn sách bạn đã đánh dấu để đọc lại.</p>
+            </div>
+            <div id="favoritesGrid" class="book-grid">
+                <!-- Injected via JS -->
+            </div>
+        </section>
+
+        <!-- SECTION 3: STATS VIEW -->
+        <section id="tab-stats" class="tab-content tab-view hidden">
+            <div>
+                <h2 class="page-title">Thống Kê Tiến Trình Đọc</h2>
+                <p class="section-sub">Theo dõi thói quen và thời gian đọc sách của bạn.</p>
+            </div>
+
+            <div class="card-grid-3">
+                <div class="stat-card-lg">
+                    <div class="stat-icon-indigo-bold">
+                        <i class="fa-solid fa-book-reader"></i>
+                    </div>
+                    <div>
+                        <p class="caption">Sách đang đọc</p>
+                        <h3 id="statReading" class="stat-value-tight">0 cuốn</h3>
+                    </div>
+                </div>
+
+                <div class="stat-card-lg">
+                    <div class="stat-icon-emerald-bold">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <div>
+                        <p class="caption">Sách đã hoàn thành</p>
+                        <h3 id="statFinished" class="stat-value-tight">0 cuốn</h3>
+                    </div>
+                </div>
+
+                <div class="stat-card-lg">
+                    <div class="stat-icon-amber-bold">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                    <div>
+                        <p class="caption">Tổng thời gian đọc</p>
+                        <h3 id="statTime" class="stat-value-tight">0 giờ</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reading List Progress Details -->
+            <div class="info-card">
+                <h3 class="panel-title">Danh sách tiếp tục đọc</h3>
+                <div id="continueReadingList" class="stack-4">
+                    <!-- Injected by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: ORDERS / TRANSACTION HISTORY VIEW -->
+        <section id="tab-orders" class="tab-content tab-view hidden">
+            <div>
+                <h2 class="page-title">Lịch Sử Giao Dịch & Hoàn Tiền</h2>
+                <p class="section-sub">Xem lại các đơn hàng đã mua và gửi yêu cầu hoàn tiền khi cần.</p>
+            </div>
+
+            <!-- Orders Table -->
+            <div class="table-card">
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead class="data-table__head">
+                            <tr>
+                                <th class="th-cell">Mã Đơn</th>
+                                <th class="th-cell">Sách</th>
+                                <th class="th-cell">Ngày Mua</th>
+                                <th class="th-cell">Tổng Tiền</th>
+                                <th class="th-cell">Trạng Thái</th>
+                                <th class="th-cell-right">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTableBody" class="table-body">
+                            <!-- Injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: CONTACT & FEEDBACK VIEW -->
+        <section id="tab-contact" class="tab-content tab-view hidden">
+            <div class="contact-wrap">
+                <div>
+                    <h2 class="page-title">Liên Hệ & Phản Hồi Trực Tiếp</h2>
+                    <p class="section-sub">Gửi góp ý, yêu cầu trợ giúp hoặc báo lỗi hệ thống tới ban quản trị.</p>
+                </div>
+
+                <div class="form-card">
+                    <form onsubmit="handleSendFeedback(event)" class="stack-4">
+                        <div class="form-grid">
+                            <div>
+                                <label class="form-label">Họ tên của bạn *</label>
+                                <input type="text" id="contactName" required placeholder="Nguyễn Văn A" class="form-input">
+                            </div>
+                            <div>
+                                <label class="form-label">Email liên hệ *</label>
+                                <input type="email" id="contactEmail" required placeholder="email@example.com" class="form-input">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label">Chủ đề *</label>
+                            <select id="contactSubject" class="form-input">
+                                <option value="Góp ý sản phẩm">Góp ý trải nghiệm đọc sách</option>
+                                <option value="Hỗ trợ đơn hàng">Hỗ trợ giao hàng / Thanh toán</option>
+                                <option value="Báo lỗi kỹ thuật">Báo lỗi giao diện / Đăng nhập</option>
+                                <option value="Khác">Chủ đề khác</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Nội dung phản hồi *</label>
+                            <textarea id="contactMessage" rows="5" required placeholder="Viết chi tiết ý kiến của bạn ở đây..." class="form-input"></textarea>
+                        </div>
+                        <button type="submit" class="btn-submit">
+                            <i class="fa-solid fa-paper-plane"></i> Gửi Phản Hồi Cho Admin
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 6: ADMIN MANAGEMENT VIEW -->
+        <section id="tab-admin" class="tab-content tab-view hidden">
+            <div class="admin-head">
+                <div>
+                    <h2 class="admin-title">
+                        <i class="fa-solid fa-sliders icon-accent"></i> Quản Lý Sách & Tồn Kho (Admin)
+                    </h2>
+                    <p class="section-sub">Thêm mới, chỉnh sửa, kiểm kho và xử lý yêu cầu hoàn tiền.</p>
+                </div>
+                <button onclick="openAddBookModal()" class="btn-add-book">
+                    <i class="fa-solid fa-plus"></i> Thêm Sách Mới
+                </button>
+            </div>
+
+            <!-- Admin Inventory Summary Cards -->
+            <div class="admin-stats">
+                <div class="admin-stat">
+                    <p class="admin-stat__label">Tổng đầu sách</p>
+                    <h4 id="adminTotalTitles" class="admin-stat__value">0</h4>
+                </div>
+                <div class="admin-stat">
+                    <p class="admin-stat__label">Tổng tồn kho</p>
+                    <h4 id="adminTotalStock" class="admin-stat__value-indigo">0 quyển</h4>
+                </div>
+                <div class="admin-stat">
+                    <p class="admin-stat__label">Cảnh báo sắp hết</p>
+                    <h4 id="adminLowStock" class="admin-stat__value-amber">0 sách</h4>
+                </div>
+                <div class="admin-stat">
+                    <p class="admin-stat__label">Yêu cầu hoàn tiền</p>
+                    <h4 id="adminRefundRequests" class="admin-stat__value-red">0 đơn</h4>
+                </div>
+            </div>
+
+            <!-- Inventory Management Table -->
+            <div class="table-card">
+                <div class="panel-head">
+                    <h3 class="panel-title-sm">Danh sách kho sách</h3>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead class="data-table__head">
+                            <tr>
+                                <th class="th-cell">Bìa & Tên Sách</th>
+                                <th class="th-cell">Thể Loại</th>
+                                <th class="th-cell">Giá Bán</th>
+                                <th class="th-cell">Tồn Kho</th>
+                                <th class="th-cell-right">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminBookTableBody" class="table-body">
+                            <!-- Injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="adminSeedArea"></div>
+
+            <!-- Admin Orders Table (xác nhận thanh toán / xử lý hoàn tiền) -->
+            <div class="table-card">
+                <div class="panel-head-plain">
+                    <h3 class="panel-title-sm">Đơn hàng & Hoàn tiền</h3>
+                    <p class="panel-sub">Kiểm tra giao dịch trong tài khoản ngân hàng/MoMo rồi bấm "Xác nhận đã thu tiền".</p>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead class="data-table__head">
+                            <tr>
+                                <th class="th-cell-sm">Mã Đơn</th>
+                                <th class="th-cell-sm">Khách hàng</th>
+                                <th class="th-cell-sm">Sách</th>
+                                <th class="th-cell-sm">Tổng Tiền</th>
+                                <th class="th-cell-sm">Trạng Thái</th>
+                                <th class="th-cell-sm-right">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminOrdersTableBody" class="table-body">
+                            <!-- Injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Admin Feedbacks Box -->
+            <div class="info-card">
+                <h3 class="feedback-title">
+                    <i class="fa-solid fa-comments icon-accent"></i> Ý kiến & Phản hồi từ Khách hàng
+                </h3>
+                <div id="adminFeedbacksList" class="stack-3">
+                    <!-- Injected by JS -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Chân trang -->
+    <footer class="site-footer">
+        <div class="site-footer__grid">
+            <div>
+                <div class="footer-brand">
+                    <div class="footer-logo">
+                        <i class="fa-solid fa-book-open icon-xl"></i>
+                    </div>
+                    <span class="footer-brand__name">E-Book</span>
+                </div>
+                <p class="card-text">Thư viện sách điện tử: đọc trực tuyến, đánh dấu trang, theo dõi tiến trình và mua sách yêu thích chỉ với vài bước.</p>
+            </div>
+
+            <div>
+                <h4 class="footer-heading">Khám phá</h4>
+                <ul class="footer-list">
+                    <li><button onclick="goTab('home')" class="footer-link">Trang chủ</button></li>
+                    <li><button onclick="goTab('library')" class="footer-link">Thư viện sách</button></li>
+                    <li><button onclick="goTab('favorites')" class="footer-link">Sách yêu thích</button></li>
+                    <li><button onclick="goTab('stats')" class="footer-link">Tiến trình đọc</button></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4 class="footer-heading">Hỗ trợ</h4>
+                <ul class="footer-list">
+                    <li><button onclick="goTab('orders')" class="footer-link">Lịch sử giao dịch</button></li>
+                    <li><button onclick="goTab('contact')" class="footer-link">Liên hệ &amp; Góp ý</button></li>
+                    <li><button onclick="goPromo()" class="footer-link">Mã giảm giá ưu đãi</button></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4 class="footer-heading">Thanh toán</h4>
+                <div class="footer-pay">
+                    <span class="pay-chip-indigo"><i class="fa-solid fa-qrcode"></i> VietQR</span>
+                    <span class="pay-chip-pink"><i class="fa-solid fa-wallet"></i> MoMo</span>
+                </div>
+                <p class="footer-note">Đơn hàng được xác nhận sau khi quản trị viên kiểm tra giao dịch của bạn.</p>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <div class="footer-bottom__inner">
+                <p>&copy; <span id="footerYear">2026</span> E-Book. Bảo lưu mọi quyền.</p>
+                <p>Thư viện sách điện tử · Đọc mọi lúc, mọi nơi</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL 1: AUTH MODAL (LOGIN / REGISTER) -->
+    <div id="authModal" class="modal hidden">
+        <div class="modal-box-md">
+            <button onclick="closeAuthModal()" class="modal-close">
+                <i class="fa-solid fa-xmark icon-xl"></i>
+            </button>
+
+            <h3 id="authTitle" class="modal-title">Đăng Nhập Tài Khoản</h3>
+            <p class="modal-sub">Đăng ký tài khoản mới sẽ nhận email xác nhận. Mật khẩu tối thiểu 6 ký tự.</p>
+
+            <form onsubmit="handleAuthSubmit(event)" class="stack-4">
+                <div id="nameField" class="hidden">
+                    <label class="form-label">Họ tên</label>
+                    <input type="text" id="authName" placeholder="Nguyễn Văn A" class="form-input">
+                </div>
+                <div>
+                    <label class="form-label">Email</label>
+                    <input type="email" id="authEmail" required placeholder="name@example.com" class="form-input">
+                </div>
+                <div>
+                    <label class="form-label">Mật khẩu</label>
+                    <input type="password" id="authPassword" required minlength="6" placeholder="••••••••" class="form-input">
+                </div>
+
+                <button type="submit" id="authSubmitBtn" class="btn-submit-md">
+                    Đăng Nhập
+                </button>
+            </form>
+
+            <div class="auth-links">
+                <button onclick="toggleAuthMode()" id="authToggleBtn" class="auth-link-primary">
+                    Chưa có tài khoản? Đăng ký ngay
+                </button>
+                <button onclick="handleForgotPassword()" id="forgotBtn" class="auth-link-muted">
+                    Quên mật khẩu?
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: BOOK DETAIL MODAL -->
+    <div id="bookDetailModal" class="modal hidden">
+        <div class="modal-box-2xl">
+            <button onclick="closeBookDetail()" class="modal-close">
+                <i class="fa-solid fa-xmark icon-xl"></i>
+            </button>
+
+            <div class="detail-layout">
+                <img id="detailCover" class="detail-cover">
+                <div class="detail-info">
+                    <span id="detailCategory" class="badge-indigo"></span>
+                    <h2 id="detailTitle" class="value-lg"></h2>
+                    <p id="detailAuthor" class="section-sub"></p>
+
+                    <div class="detail-meta">
+                        <span><i class="fa-solid fa-star icon-amber"></i> <span id="detailRating"></span></span>
+                        <span><i class="fa-solid fa-list"></i> <span id="detailChapters"></span></span>
+                        <span><i class="fa-solid fa-eye"></i> <span id="detailViews"></span></span>
+                    </div>
+
+                    <p id="detailDescription" class="detail-desc"></p>
+
+                    <div class="detail-actions">
+                        <button id="startReadingBtn" class="btn-read">
+                            <i class="fa-solid fa-book-open"></i> Đọc Ngay
+                        </button>
+                        <button id="addToCartBtn" class="btn-cart">
+                            <i class="fa-solid fa-cart-plus"></i> Thêm Giỏ
+                        </button>
+                        <button id="favDetailBtn" class="btn-fav">
+                            <i class="fa-regular fa-heart"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: E-BOOK READER MODAL -->
+    <div id="readerModal" class="reader hidden">
+        <!-- Reader Header -->
+        <header id="readerHeader" class="reader__header">
+            <button onclick="closeReader()" class="reader__back">
+                <i class="fa-solid fa-arrow-left"></i> Thoát
+            </button>
+            <h3 id="readerBookTitle" class="reader__title"></h3>
+            <div class="reader__tools">
+                <button onclick="toggleBookmarkCurrentPage()" id="bookmarkBtn" class="reader__bookmark">
+                    <i class="fa-solid fa-bookmark icon-lg"></i>
+                </button>
+                <div class="font-controls">
+                    <button onclick="adjustFontSize(-2)" class="font-controls__btn">A-</button>
+                    <span id="fontSizeDisplay" class="font-controls__size">18px</span>
+                    <button onclick="adjustFontSize(2)" class="font-controls__btn">A+</button>
+                </div>
+                <div class="theme-swatches">
+                    <button onclick="setReaderTheme('light')" class="swatch-light"></button>
+                    <button onclick="setReaderTheme('sepia')" class="swatch-sepia"></button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Reader Text Container -->
+        <div id="readerBody" class="reader__body">
+            <h2 id="readerContentTitle" class="reader__chapter-title"></h2>
+            <p id="readerContentAuthor" class="reader__author"></p>
+            <div id="readerTextContainer" class="reader__text"></div>
+        </div>
+
+        <!-- Reader Footer -->
+        <footer id="readerFooter" class="reader__footer">
+            <button onclick="changeChapter(-1)" id="prevChapterBtn" class="reader__prev">
+                <i class="fa-solid fa-chevron-left"></i> Chương trước
+            </button>
+            <div class="reader__progress-text">
+                <span id="chapterProgressText">Chương 1 / 1</span>
+            </div>
+            <button onclick="changeChapter(1)" id="nextChapterBtn" class="reader__next">
+                Chương sau <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </footer>
+        <div class="reader__bar">
+            <div id="progressBar" class="reader__bar-fill" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: SHOPPING CART MODAL -->
+    <div id="cartModal" class="modal hidden">
+        <div class="modal-box-lg-scroll">
+            <button onclick="toggleCartModal()" class="modal-close">
+                <i class="fa-solid fa-xmark icon-xl"></i>
+            </button>
+
+            <h3 class="cart-title">
+                <i class="fa-solid fa-cart-shopping icon-accent"></i> Giỏ Hàng
+            </h3>
+
+            <div id="cartItemsList" class="cart-items">
+                <!-- Injected via JS -->
+            </div>
+
+            <div class="cart-summary">
+                <!-- Mã giảm giá -->
+                <div class="form-group">
+                    <label class="form-label-plain"><i class="fa-solid fa-ticket icon-accent"></i> Mã giảm giá</label>
+                    <div class="inline-row">
+                        <input type="text" id="couponInput" maxlength="30" placeholder="Nhập mã ưu đãi" autocomplete="off"
+                               onkeydown="if(event.key==='Enter'){event.preventDefault();applyCoupon();}"
+                               class="coupon-input">
+                        <button type="button" onclick="applyCoupon()" class="btn-apply">Áp dụng</button>
+                    </div>
+                    <p id="couponMsg" class="icon-xs hidden"></p>
+                    <div id="appliedCouponBox" class="hidden">
+                        <div class="coupon-applied">
+                            <span><i class="fa-solid fa-circle-check"></i> Đã áp dụng mã <b id="appliedCouponCode" class="mono"></b></span>
+                            <button type="button" onclick="removeCoupon()" class="coupon-applied__remove" title="Bỏ mã"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </div>
+                    <div id="couponSuggestions" class="coupon-suggest"></div>
+                </div>
+
+                <div class="totals">
+                    <div class="totals__row">
+                        <span>Tạm tính:</span>
+                        <span id="cartSubtotal">0 VNĐ</span>
+                    </div>
+                    <div id="cartDiscountRow" class="hidden">
+                        <div class="totals__discount">
+                            <span id="cartDiscountLabel">Giảm giá:</span>
+                            <span id="cartDiscountAmount">-0 VNĐ</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row-between-strong">
+                    <span>Tổng tiền:</span>
+                    <span id="cartTotalPrice" class="icon-accent">0 VNĐ</span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label-plain">Phương thức thanh toán</label>
+                    <select id="paymentMethod" class="form-control">
+                        <option value="vietqr">Quét mã VietQR (chuyển khoản ngân hàng)</option>
+                        <option value="momo">Ví Điện Tử MoMo</option>
+                    </select>
+                </div>
+
+                <button id="checkoutBtn" onclick="handleCheckout()" class="btn-checkout">
+                    <i class="fa-solid fa-credit-card"></i> Thanh Toán Ngay
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: ADD/EDIT BOOK MODAL (ADMIN) -->
+    <div id="addBookModal" class="modal hidden">
+        <div class="modal-box-lg">
+            <button onclick="closeAddBookModal()" class="modal-close">
+                <i class="fa-solid fa-xmark icon-xl"></i>
+            </button>
+
+            <h3 class="modal-title-lg">Thêm Sách Mới Vao Kho</h3>
+
+            <form onsubmit="handleSaveBook(event)" class="stack-3">
+                <div>
+                    <label class="form-label">Tên sách *</label>
+                    <input type="text" id="adminBookTitle" required class="form-control">
+                </div>
+                <div class="form-grid-2">
+                    <div>
+                        <label class="form-label">Tác giả *</label>
+                        <input type="text" id="adminBookAuthor" required class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">Thể loại *</label>
+                        <select id="adminBookCategory" class="form-control">
+                            <option value="Văn học">Văn học</option>
+                            <option value="Kinh điển">Kinh điển</option>
+                            <option value="Kỹ năng">Kỹ năng</option>
+                            <option value="Sách thiếu nhi">Sách thiếu nhi</option>
+                            <option value="Sách giáo khoa giáo trình">Sách giáo khoa giáo trình</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-grid-2">
+                    <div>
+                        <label class="form-label">Giá bán (VNĐ) *</label>
+                        <input type="number" id="adminBookPrice" required min="0" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">Số lượng kho *</label>
+                        <input type="number" id="adminBookStock" required min="0" class="form-control">
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label">URL Ảnh bìa</label>
+                    <input type="url" id="adminBookCover" placeholder="https://..." class="form-control">
+                </div>
+                <div>
+                    <label class="form-label">Mô tả ngắn</label>
+                    <textarea id="adminBookDesc" rows="3" class="form-control"></textarea>
+                </div>
+                <div>
+                    <label class="form-label">Nội dung chương 1 (mỗi đoạn một dòng)</label>
+                    <textarea id="adminBookContent" rows="4" placeholder="Dán nội dung để độc giả đọc thử..." class="form-control"></textarea>
+                </div>
+
+                <button type="submit" class="btn-submit-md">
+                    Lưu Vào Thư Viện
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 6: PAYMENT (VietQR / MoMo) -->
+    <div id="paymentModal" class="modal hidden">
+        <div class="modal-box-sm">
+            <button onclick="closePaymentModal()" class="modal-close">
+                <i class="fa-solid fa-xmark icon-xl"></i>
+            </button>
+            <h3 class="payment-title">Thanh toán đơn hàng</h3>
+            <p class="payment-sub">Mã đơn: <b id="payOrderId" class="mono-accent"></b></p>
+            <div id="payBody" class="payment-body"></div>
+            <button onclick="finishPayment()" class="btn-confirm-pay">
+                Tôi đã thanh toán
+            </button>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="toast hidden">
+        <i id="toastIcon" class="fa-solid fa-circle-check toast-icon toast-icon--success"></i>
+        <span id="toastMessage" class="toast__message"></span>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+rules_version = '2';
+
+// Dán toàn bộ nội dung này vào: Firebase Console > Firestore Database > Rules > Publish
+// NHỚ thay 'admin@ebook.vn' bằng email admin THẬT của bạn (viết thường), trùng với config.js.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['admin@ebook.vn'];
+    }
+
+    // Sách (thông tin công khai + đoạn xem thử): ai cũng xem được, chỉ admin được thêm/sửa/xóa.
+    // Không cho phép nhét trường 'chapters' (nội dung đầy đủ) vào đây, vì nơi này đọc công khai.
+    match /books/{bookId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && !('chapters' in request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // NỘI DUNG ĐẦY ĐỦ của sách: chỉ admin hoặc khách đã mua (có bản ghi trong users/{uid}/library) mới đọc được
+    match /bookContents/{bookId} {
+      allow read: if isAdmin()
+        || (request.auth != null
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid)/library/$(bookId)));
+      allow write: if isAdmin();
+    }
+
+    // Thư viện sách đã mua của từng khách: khách chỉ ĐỌC được của mình, chỉ admin được ghi
+    // (admin ghi khi bấm "Xác nhận đã thu tiền", xóa khi duyệt hoàn tiền)
+    match /users/{uid}/library/{bookId} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Đơn hàng
+    match /orders/{orderId} {
+      // Khách chỉ đọc đơn của chính mình; admin đọc tất cả
+      allow read: if request.auth != null
+        && (resource.data.uid == request.auth.uid || isAdmin());
+
+      // Khách tạo đơn của chính mình, luôn bắt đầu ở trạng thái "Chờ thanh toán"
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'Chờ thanh toán'
+        && request.resource.data.total is number
+        && request.resource.data.total >= 0;
+
+      // Admin sửa mọi trạng thái; khách chỉ được chuyển "Đã thanh toán" -> "Đang yêu cầu hoàn tiền"
+      allow update: if isAdmin()
+        || (request.auth != null
+            && resource.data.uid == request.auth.uid
+            && resource.data.status == 'Đã thanh toán'
+            && request.resource.data.status == 'Đang yêu cầu hoàn tiền'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
+
+      allow delete: if isAdmin();
+    }
+
+    // Phản hồi: ai cũng gửi được (có giới hạn độ dài), chỉ admin đọc/xóa
+    match /feedbacks/{fbId} {
+      allow create: if request.resource.data.keys().hasOnly(['name', 'email', 'subject', 'message', 'date', 'createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && request.resource.data.email is string && request.resource.data.email.size() <= 150
+        && request.resource.data.subject is string && request.resource.data.subject.size() <= 100
+        && request.resource.data.message is string && request.resource.data.message.size() <= 2000;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}
