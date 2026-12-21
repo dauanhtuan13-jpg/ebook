@@ -58,10 +58,10 @@ window.EBOOK_CONFIG = {
     // 4) THANH TOÁN: nơi nhận tiền. Mã QR được tạo qua dịch vụ VietQR (img.vietqr.io).
     //    bankId: mã/tên ngân hàng theo VietQR, ví dụ: 'MB', 'VCB', 'TCB', 'ACB' hoặc mã BIN '970422'.
     payment: {
-        bankId: '',
-        accountNo: '',
-        accountName: '',
-        momoPhone: '',
-        momoName: ''
+        bankId: 'VCB',
+        accountNo: '9901710507',
+        accountName: 'Đậu Anh Tuấn',
+        momoPhone: '0901710507',
+        momoName: 'Đậu Anh Tuấn'
     }
 };
